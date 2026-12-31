@@ -1,0 +1,12 @@
+.runtime/
+runtime/
+preview/
+wp-config.php
+wp-content/uploads/
+*.sqlite
+*.sqlite3
+*.sql
+.env
+.env.*
+*.log
+node_modules/

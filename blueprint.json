@@ -1,0 +1,27 @@
+{
+  "landingPage": "/",
+  "preferredVersions": {
+    "php": "8.3",
+    "wp": "latest"
+  },
+  "steps": [
+    {
+      "step": "installPlugin",
+      "pluginData": {
+        "resource": "wordpress.org/plugins",
+        "slug": "woocommerce"
+      },
+      "options": {
+        "activate": true
+      }
+    },
+    {
+      "step": "activateTheme",
+      "themeFolderName": "atelier-ambar"
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php\nrequire_once '/wordpress/wp-load.php';\nif (get_option('ambar_seeded_v1')) { echo 'SEED_ALREADY_DONE'; return; }\n\nrequire_once ABSPATH.'wp-admin/includes/file.php';\nrequire_once ABSPATH.'wp-admin/includes/media.php';\nrequire_once ABSPATH.'wp-admin/includes/image.php';\nif (!class_exists('WC_Product_Simple')) throw new Exception('WooCommerce precisa estar ativado.');\nupdate_option('blogname','Atelier Âmbar');\nupdate_option('woocommerce_currency','BRL');\nupdate_option('woocommerce_currency_pos','left_space');\nupdate_option('woocommerce_price_decimal_sep',',');\nupdate_option('woocommerce_price_thousand_sep','.');\nupdate_option('blogdescription','Moda e perfumaria | Demonstração');\nset_theme_mod('ambar_demo',true);\n$data=json_decode(file_get_contents(get_template_directory().'/demo-products.json'),true);\nforeach(['perfumes'=>'Perfumes','roupas'=>'Roupas'] as $slug=>$label){if(!term_exists($slug,'product_cat')) wp_insert_term($label,'product_cat',['slug'=>$slug]);}\nforeach($data as $i=>$p){$sku='AMBAR-DEMO-'.($i+1);$id=wc_get_product_id_by_sku($sku);$product=$id?wc_get_product($id):new WC_Product_Simple();$product->set_name($p[0]);$product->set_sku($sku);$product->set_status('publish');$product->set_catalog_visibility('visible');$product->set_short_description($p[2]);$product->set_description($p[3]);$product->set_regular_price($p[4]);$category=get_term_by('slug',$p[1],'product_cat');$product->set_category_ids([$category->term_id]);$id=$product->save();update_post_meta($id,'_ambar_demo_image',$p[5]);if(!$product->get_image_id()&&file_exists(get_template_directory().'/assets/'.$p[5])){$bits=wp_upload_bits($p[5],null,file_get_contents(get_template_directory().'/assets/'.$p[5]));if(!$bits['error']){$att=wp_insert_attachment(['post_mime_type'=>'image/jpeg','post_title'=>$p[0],'post_status'=>'inherit'],$bits['file'],$id);if(!is_wp_error($att)) {wp_update_attachment_metadata($att,wp_generate_attachment_metadata($att,$bits['file']));$product->set_image_id($att);$product->save();}}}}\nforeach(['Uma coleção para renovar o seu estilo'=>'Confira inspirações e novidades. Conteúdo demonstrativo, editável no painel.','Fragrâncias que contam histórias'=>'Descubra novas famílias olfativas e peça orientação pelo atendimento. Conteúdo demonstrativo.'] as $title=>$body){if(!get_page_by_title($title,OBJECT,'post'))wp_insert_post(['post_title'=>$title,'post_content'=>$body,'post_status'=>'publish','post_type'=>'post']);}\nupdate_option(\"ambar_seeded_v1\",true); echo \"DEMO_OK\\n\";\n"
+    }
+  ]
+}
